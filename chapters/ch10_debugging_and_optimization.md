@@ -321,6 +321,102 @@ So chunking is a trade-off:
 There is no universal best size.
 The right choice depends on the document structure and the kind of questions users ask.
 
+### 5.5 Context-preservation failures during ingestion
+
+Many retrieval failures start before the embedding model ever sees the text.
+
+The source material may be ingested badly.
+
+This is especially common in organizational knowledge systems, where the data may come from:
+
+- PDFs
+- wikis
+- policy documents
+- spreadsheets
+- tickets
+- code repositories
+- exported knowledge-base pages
+
+If structure is damaged during ingestion, later retrieval may fail even if the embedding model is strong.
+
+Common ingestion failures include:
+
+- document titles are dropped
+- section headings are separated from their paragraphs
+- tables are flattened into unclear lines of text
+- lists lose numbering or order
+- code blocks are merged with unrelated prose
+- duplicated headers and footers pollute every chunk
+- OCR errors corrupt important terms
+
+These are not small formatting problems.
+They directly change what gets stored and searched.
+
+### 5.6 Missing structural context
+
+Suppose a chunk says:
+
+- "must be approved within 30 days"
+
+If the document title and section heading were lost, that chunk may be hard to interpret.
+
+Does it refer to:
+
+- reimbursement
+- procurement
+- contract renewal
+- access requests
+
+This kind of failure appears later as poor retrieval, but the root cause is earlier:
+
+- the system stored the text without enough context
+
+So when debugging, do not inspect only the retrieved chunk.
+Inspect what was originally stored.
+
+### 5.7 Table and list damage
+
+Tables and procedures often fail in ways that ordinary prose does not.
+
+Examples:
+
+- a table row is stored without column names
+- a numbered procedure is split so that step 4 appears without steps 1 to 3
+- a subsection exception is detached from the rule it modifies
+
+In these cases, the retriever may find a chunk that looks close in meaning but is still unusable.
+
+The fix may not be a new embedding model.
+The fix may be:
+
+- table-aware chunking
+- heading-aware chunking
+- parent-child chunk design
+- better parsing before indexing
+
+### 5.8 Duplicates, stale versions, and noisy storage
+
+Another common ingestion problem is that the stored corpus itself becomes messy.
+
+Examples:
+
+- the same policy exists in several versions
+- outdated pages remain searchable
+- several near-duplicate chunks dominate retrieval
+- boilerplate text appears in every chunk
+
+Then retrieval may return:
+
+- duplicated evidence
+- stale evidence
+- contradictory evidence
+- generic boilerplate instead of the real answer
+
+This is why corpus hygiene matters.
+
+The system should not only store text.
+It should store text cleanly, with version awareness and as little duplication as possible.
+
 ---
 
 ## 6. Query Rewriting

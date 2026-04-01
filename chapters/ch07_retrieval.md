@@ -681,6 +681,51 @@ Then we:
 
 This is often called indexing or ingestion.
 
+#### Why this step matters more than it first appears
+
+At first glance, this may look like a simple preprocessing step.
+In practice, it is one of the most important design choices in the whole system.
+
+Why?
+
+Because retrieval quality depends not only on the embedding model, but also on what exactly gets stored.
+
+If the stored item loses too much structure, then later search becomes weaker.
+
+Examples:
+
+- a policy paragraph without its section heading may become ambiguous
+- a table row without its table title may lose its meaning
+- a code block without the surrounding explanation may be hard to retrieve correctly
+
+So preparing the collection is not only about computing vectors.
+It is about preserving enough context that the stored units still make sense when retrieved later.
+
+#### Minimal metadata schema
+
+Real retrieval systems usually store more than raw text and a vector.
+
+A practical metadata record often includes fields such as:
+
+- document ID
+- chunk ID
+- source path or URL
+- document title
+- parent heading or section title
+- document type
+- language
+- version or effective date
+- creation or update time
+- tenant or business unit
+- access-control tags, ACL IDs, or visibility labels
+
+Not every system needs all of these fields.
+But the principle is important:
+
+- metadata helps search return the right evidence
+- metadata can also help ranking or reranking if the system uses it as an input
+- metadata helps debugging and traceability later
+
 ### 11.2 Step 2: Embed the query
 
 When a user sends a query, we convert it into a vector using the same embedding model, or at least a compatible one.
@@ -800,6 +845,111 @@ There is no universal best choice.
 It depends on the application.
 
 This point will become even more important in later chapters on ranking and RAG.
+
+### 12.4 Common retrieval-unit patterns
+
+The abstract trade-off becomes easier to understand if we look at common patterns.
+
+**Sentence retrieval**
+
+Strengths:
+- very precise
+- useful when the answer is one short factual statement
+
+Weaknesses:
+- often loses surrounding context
+- can separate a rule from its condition or exception
+
+**Paragraph retrieval**
+
+Strengths:
+- often a strong practical baseline
+- usually keeps one local idea together
+
+Weaknesses:
+- may still miss section-level context
+- may be too small for procedures spread across several paragraphs
+
+**Section retrieval**
+
+Strengths:
+- works well for manuals, policies, and structured documents
+- preserves heading-plus-body meaning better
+
+Weaknesses:
+- may mix several subtopics
+- can become too large for narrow questions
+
+**Full-document retrieval**
+
+Strengths:
+- preserves the broadest context
+- useful when the document itself is the important unit
+
+Weaknesses:
+- often too coarse for question answering
+- weak for locating one specific fact inside a long file
+
+This is why many organizational search systems do not retrieve only one unit type.
+They often combine levels.
+
+### 12.5 Parent-child retrieval
+
+One useful pattern is **parent-child retrieval**.
+
+The basic idea is:
+
+- store smaller child chunks for precise matching
+- keep a link to a larger parent unit such as the full section or source document
+
+At retrieval time, the system may:
+
+1. retrieve a small child chunk because it matches the query well
+2. return or expand to the larger parent section for more context
+
+This helps balance:
+
+- precision from small units
+- context preservation from larger units
+
+Example:
+
+- child chunk: one paragraph about password expiration
+- parent unit: the full account security section
+
+The child chunk helps search find the right place.
+The parent unit helps the downstream system preserve the larger meaning.
+
+### 12.6 Why structure preservation matters
+
+Retrieval units should not be treated like flat text whenever the original document has meaningful structure.
+
+Useful structural signals include:
+
+- document title
+- section heading
+- subsection heading
+- list structure
+- table title
+- code block boundaries
+- nearby explanatory text
+
+If these are stripped away during ingestion, a chunk may remain grammatically readable but semantically incomplete.
+
+Example:
+
+A chunk that says:
+
+- "must be approved by finance within 30 days"
+
+is much clearer if it keeps nearby structure such as:
+
+- document title: "Travel Reimbursement Policy"
+- section heading: "Manager approval requirements"
+
+Without that structure, retrieval may still find the chunk, but ranking and downstream interpretation become harder.
+
+More chunking patterns are collected in the chunking patterns appendix.
 
 ---
 

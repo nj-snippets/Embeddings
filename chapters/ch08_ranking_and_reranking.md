@@ -600,6 +600,53 @@ For others, semantic similarity is more important.
 
 In practice, many strong systems use hybrid methods rather than relying on only one signal.
 
+### 11.7 Ignoring structure and metadata during ranking
+
+In organizational search, semantic similarity alone is often not enough.
+
+Two chunks may both be about the right topic, but one may be structurally much better than the other.
+
+Example:
+
+- one chunk comes from the exact policy section with the correct heading and version
+- another chunk comes from a broad FAQ page that only mentions the same topic loosely
+
+If ranking ignores structure and metadata, the broader but less useful chunk may appear above the exact answer.
+
+This is common in real systems.
+
+### 11.8 Ignoring useful ranking signals beyond raw similarity
+
+Another common mistake is treating semantic similarity as the only ranking signal.
+
+Ranking often improves when the system also considers signals such as:
+
+- exact heading match
+- document title match
+- document type
+- version or effective date
+- source authority
+- chunk position inside the document
+- whether the chunk is near a section title
+- metadata consistency with the query constraints
+
+These signals do not replace semantic ranking.
+They refine it.
+
+Example:
+
+For a query about:
+
+- "refund rules for annual plan"
+
+all of these may be semantically related:
+
+- a billing FAQ
+- a cancellation guide
+- the exact annual-plan refund policy section
+
+Metadata and structure can help push the exact policy section higher.
+
 ---
 
 ## 12. Limitations of Re-ranking

@@ -29,6 +29,8 @@ For example:
 - grouping items into clusters
 - ranking candidates by semantic relevance
 
+Later in the book, these geometric ideas become part of a larger goal: storing and searching organizational knowledge while preserving enough context for the retrieved evidence to remain meaningful.
+
 ---
 
 ## 2. First Intuition: Embeddings as Points in Space

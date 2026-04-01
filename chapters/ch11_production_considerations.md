@@ -333,6 +333,151 @@ So production indexing quality includes freshness.
 
 In many systems, a slightly less optimized but reliably updated index is better than a highly optimized index that lags far behind the source data.
 
+### 4.7 Knowledge-base operations
+
+Production retrieval systems do not only answer queries.
+They also have to maintain a large, changing knowledge base.
+
+That means the retrieval system must support an operational loop such as:
+
+1. ingest new source material
+2. parse and normalize it
+3. chunk it while preserving structure
+4. compute embeddings
+5. update metadata and indexes
+6. retire stale or deleted content
+
+If this loop is weak, retrieval quality degrades even if the search model itself is good.
+
+#### 4.7.1 Ingestion pipeline design
+
+An ingestion pipeline usually needs to do more than read text files.
+
+Real organizational data may come from:
+
+- PDFs
+- wikis
+- shared drives
+- ticketing systems
+- policy portals
+- source repositories
+- spreadsheets or exported reports
+
+So ingestion often needs to preserve:
+
+- document title
+- section hierarchy
+- tables and lists
+- document type
+- version or effective date
+- source identity
+
+The key point is:
+
+- a retrieval system is only as good as the knowledge representation it stores
+
+#### 4.7.2 Deduplication
+
+Organizational content often contains duplication.
+
+Examples:
+
+- the same policy copied into several folders
+- repeated boilerplate across many documents
+- duplicated wiki pages
+- overlapping chunks that are almost identical
+
+If duplicates are not controlled, they can cause several problems:
+
+- repeated evidence dominates retrieval results
+- context windows are wasted on near-identical chunks
+- stale copies may compete with newer copies
+- evaluation becomes misleading because many top hits are really the same content
+
+So production systems often need explicit deduplication rules.
+
+#### 4.7.3 Versioning
+
+Many knowledge systems contain multiple valid versions of a document.
+
+Examples:
+
+- policy version 2 and version 3
+- product documentation for release 4.1 and 4.2
+- an old handbook and a revised handbook
+
+If versioning is not represented clearly, retrieval may mix old and new guidance.
+
+That can create:
+
+- contradictory context
+- outdated answers
+- user confusion
+
+So version-aware metadata is often not optional.
+
+The system may need fields such as:
+
+- version number
+- effective date
+- status: draft, active, archived
+
+#### 4.7.4 Deletes and tombstones
+
+Deleting content sounds simple, but in distributed retrieval systems it is often not immediate.
+
+If a document is removed from the source system, the retrieval pipeline must ensure that:
+
+- old chunks stop being returned
+- stale embeddings are removed or invalidated
+- caches are refreshed
+- access is revoked when required
+
+Some systems use tombstones or deletion markers so that downstream components know the content should no longer be served.
+
+This matters for both correctness and compliance.
+
+#### 4.7.5 Reindexing strategy
+
+When content changes, the system must decide how to update the index.
+
+Common options include:
+
+- incremental updates for changed documents only
+- periodic rebuilds of the full index
+- a hybrid strategy with frequent incremental updates and occasional full rebuilds
+
+Each approach has trade-offs.
+
+Incremental updates improve freshness, but can accumulate inconsistencies over time.
+Full rebuilds are cleaner, but more expensive.
+
+So reindexing is an operational design decision, not a background detail.
+
+#### 4.7.6 Source-of-truth synchronization
+
+In production, retrieval systems often sit downstream of another system that is treated as the source of truth.
+
+Examples:
+
+- a document management platform
+- a ticket database
+- a policy repository
+- a code repository
+
+The retrieval system must stay synchronized with that source.
+
+If sync is weak, users may see:
+
+- deleted documents that still retrieve
+- old permissions
+- outdated versions
+- broken links to source content
+
+So a production retrieval system needs not just good search, but trustworthy synchronization.
+
+For a compact field-level reference, see the metadata schema appendix.
+
 ---
 
 ## 5. Caching
@@ -650,7 +795,86 @@ Examples:
 These are not just modeling choices.
 They are cost controls.
 
-### 7.5 A simple mental model
+### 7.5 Quantization basics
+
+Quantization reduces the numerical precision used to store model weights, and sometimes activations as well.
+
+At a high level, it means replacing higher-precision numbers with lower-precision ones.
+
+Examples:
+
+- FP32 -> 32-bit floating point
+- INT8 -> 8-bit integer representation
+- 4-bit quantization -> even smaller compressed representation
+
+Related but not identical:
+
+- FP16 or BF16 -> reduced-precision floating-point formats
+
+These reduced-precision formats are often discussed together with quantization in deployment work, but they are not the same thing in strict terminology.
+
+Why this matters:
+
+- lower memory use
+- lower bandwidth pressure when loading weights
+- potentially faster inference
+- lower hardware cost for deployment
+
+This is especially useful when embedding models, rerankers, or generators are too large for the target hardware.
+
+#### 7.5.1 The intuition
+
+If a model uses fewer bits per weight, then it needs less memory.
+
+Roughly:
+
+- 8-bit weights use about one quarter of the memory of 32-bit weights
+- 4-bit weights use about half of the memory of 8-bit weights
+
+The exact runtime effect depends on hardware and implementation.
+
+#### 7.5.2 Why quantization is attractive
+
+In production, quantization can help you:
+
+- fit larger models on smaller hardware
+- serve more requests per machine
+- reduce inference cost
+- make local or edge deployment more practical
+
+For embedding and retrieval systems, this can be valuable because the model may be called many times per second.
+
+#### 7.5.3 What you give up
+
+Quantization is not free.
+
+Possible downsides include:
+
+- lower accuracy
+- unstable behavior for some models or tasks
+- implementation complexity
+- hardware-specific performance differences
+
+Some models quantize well with little quality loss.
+Others degrade more noticeably.
+
+So quantization is an engineering trade-off, not a universal default.
+
+#### 7.5.4 Where it is used in this book's setting
+
+Quantization can matter in several parts of an embedding-based pipeline:
+
+- embedding models for document and query encoding
+- rerankers
+- generation models used in RAG
+
+The most common practical question is:
+
+- can we reduce cost enough without damaging retrieval, ranking, or answer quality too much?
+
+That should be answered by measurement, not assumption.
+
+### 7.6 A simple mental model
 
 We can think about total system cost as:
 
@@ -662,7 +886,7 @@ This equation is simple, but it helps avoid a common mistake:
 
 For example, reducing query cost by rebuilding the index constantly may increase maintenance cost too much.
 
-### 7.6 Cheap mistakes become expensive at scale
+### 7.7 Cheap mistakes become expensive at scale
 
 A small inefficiency may not matter at 100 queries per day.
 It matters a lot at 10 million queries per day.
@@ -898,56 +1122,75 @@ Production embedding systems are shaped by trade-offs that do not appear clearly
 
 ## 11. Closing the Book
 
-We began this book with a basic question:
+We began this book with a simple question:
 
-- how can a program represent and reason about language?
+- how can language be represented in a form that software can work with?
 
-The path from that question led through several major ideas:
+By the end, that question became more concrete:
 
-- language can be modeled statistically
-- words and sentences can be mapped into vector spaces
-- geometry can represent meaning approximately
-- transformers can produce stronger contextual embeddings
-- retrieval can search large corpora through similarity
-- reranking can improve result quality
-- generation can be grounded with retrieved context
-- production systems require careful engineering around all of these pieces
+- how do we preserve context while storing, representing, searching, ranking, and operating large collections of organizational knowledge?
 
-That full progression matters.
+That progression is the real structure of the book.
 
-Embeddings are not useful because vectors are mathematically elegant.
-They are useful because they let software operate on meaning in a form that can be searched, compared, ranked, and connected to downstream tasks.
+We started with:
 
-But the final lesson is just as important:
+- statistical language modeling
+- the limits of counting
+- the move to embeddings
 
-**There is no single magical component.**
+Then we built upward:
 
-Good NLP systems come from the interaction of:
+- word embeddings
+- embedding geometry
+- sentence and document representations
+- contextual transformer embeddings
+
+Then we turned those ideas into systems:
+
+- retrieval
+- reranking
+- RAG
+- debugging and optimization
+- production operations
+
+The important lesson is that good AI knowledge systems do not come from one component alone.
+
+They come from the interaction of:
 
 - representation
-- indexing
+- chunking
+- structure preservation
+- metadata
 - retrieval
 - ranking
-- generation
+- context assembly
 - evaluation
 - monitoring
-- system design
+- operational discipline
 
-That is what makes practical NLP both difficult and powerful.
+That is what makes this part of AI engineering both difficult and valuable.
 
-If you understand the ideas in this book, you are in a strong position to do useful work with modern language systems.
-You can read model behavior more clearly, design retrieval pipelines more carefully, debug failures more systematically, and make better engineering trade-offs in real applications.
+If you understand the ideas in this book, you should be able to do more than recognize terminology.
+You should be able to:
 
-The field will continue to change.
-Model sizes, architectures, and tools will evolve.
-But the core questions will remain familiar:
+- organize knowledge so it stays meaningful after storage
+- choose chunking strategies that preserve context
+- design retrieval systems for large organizational corpora
+- improve ranking when semantically related but structurally wrong evidence appears too high
+- debug failures caused by ingestion, representation, retrieval, or context assembly
+- operate these systems in production with attention to freshness, access control, versioning, and cost
 
-- what representation are we using?
-- what signal is the model capturing?
-- what trade-off are we making?
-- how do we know whether the system is actually helping?
+The tools and models will keep changing.
+But the core engineering questions are likely to remain:
 
-Those questions are more durable than any one library or model release.
+- what unit of meaning are we storing?
+- what context are we preserving or losing?
+- what evidence can actually be retrieved later?
+- what operational guarantees does the system need?
+- how do we know the system is helping users rather than only looking plausible?
+
+Those are durable questions.
+They matter across models, frameworks, and product cycles.
 
 That is a good place to end.
 

@@ -439,6 +439,169 @@ Examples:
 
 So chunking should be chosen based on how the source text is used, not only on a default number.
 
+### 7.6 Attach structural context to each chunk
+
+One of the most common mistakes in organizational knowledge systems is to store only the raw chunk text.
+
+That often removes exactly the information that makes the chunk interpretable.
+
+Example:
+
+Suppose a chunk says:
+
+- "must be approved within 30 days"
+
+By itself, that is incomplete.
+
+What must be approved?
+Expense reimbursement?
+Contractor access?
+Vacation requests?
+
+Now suppose we keep the nearby structure too:
+
+- document title: "Travel Reimbursement Policy"
+- section heading: "Manager approval"
+- subsection heading: "Submission deadline"
+
+Now the chunk is much more meaningful.
+
+This leads to an important practical rule:
+
+**A good chunk is not only a span of text. It is a span of text plus enough surrounding structure to preserve meaning.**
+
+Useful structural context often includes:
+
+- document title
+- section heading
+- subsection heading
+- nearby question title in FAQ data
+- source type such as policy, manual, ticket, or code file
+
+This structure can be stored as metadata, prepended to the chunk text, or both.
+
+### 7.7 Tables, lists, and code need special handling
+
+Not all information is stored as plain paragraphs.
+
+Many organizational documents contain:
+
+- tables
+- bullet lists
+- numbered procedures
+- configuration blocks
+- code samples
+
+These structures are easy to damage during ingestion.
+
+#### Tables
+
+A table row often depends on:
+
+- the table title
+- the column names
+- neighboring rows
+
+If a row is chunked by itself, it may become meaningless.
+
+Example:
+
+- "30 days | manager approval required"
+
+Without column names, this is unclear.
+
+So table-aware chunking should preserve:
+
+- table title
+- column headers
+- row grouping when needed
+
+#### Lists and procedures
+
+Numbered instructions often depend on order.
+
+If a five-step procedure is split carelessly, a retrieved chunk may contain step 4 without steps 1 to 3.
+
+That can make a correct chunk useless in practice.
+
+So list-aware chunking should preserve:
+
+- list numbering
+- nearby steps when necessary
+- the heading that defines the procedure
+
+#### Code and configuration
+
+Code blocks and config files also require structure.
+
+Examples:
+
+- a function without its signature
+- a YAML fragment without the key path
+- a SQL clause without the surrounding query
+
+may all retrieve badly or confuse downstream generation.
+
+For code-like content, useful chunk boundaries often follow:
+
+- function definitions
+- class definitions
+- config sections
+- command blocks plus short explanation
+
+### 7.8 Parent-child retrieval
+
+One useful design for context preservation is **parent-child retrieval**.
+
+The basic idea is:
+
+- store smaller child chunks for precise matching
+- keep links to a larger parent unit such as the full section or document
+
+At retrieval time, the system can:
+
+1. retrieve the child chunk because it matches the query well
+2. expand to the parent section for richer context
+
+This is useful because it combines two strengths:
+
+- small chunks often improve precision, and can improve recall for isolated facts
+- larger parent units preserve the surrounding meaning
+
+Example:
+
+- child chunk: one paragraph about password expiration
+- parent unit: the full "Account Security" section
+
+The child chunk helps the system find the right location.
+The parent section helps the system preserve the larger rule, exceptions, and surrounding explanation.
+
+### 7.9 Hierarchical and multi-resolution retrieval
+
+Some systems go one step further and use more than one retrieval level.
+
+Examples:
+
+- first retrieve a document, then retrieve a section inside it
+- first retrieve a section, then retrieve the most relevant paragraph inside that section
+- retrieve both short fact chunks and larger explanatory chunks
+
+This is useful when one unit size is not enough.
+
+Small units are good for exact matching.
+Large units are good for preserving context.
+
+So a hierarchical design can combine both.
+
+A helpful way to think about this is:
+
+- coarse retrieval finds the right area
+- fine retrieval finds the right evidence inside that area
+
+This idea becomes especially important in large organizational corpora where documents are long and structured.
+
+For a compact pattern catalog, see the chunking patterns appendix.
+
 ---
 
 ## 8. Step 3: Ranking and Context Selection
@@ -572,6 +735,87 @@ This is a recurring theme in RAG:
 **Useful context helps generation; noisy context hurts it.**
 
 So context building is partly an information selection problem.
+
+### 9.5 Reconstructing context after retrieval
+
+Retrieval often returns small units because they can improve targeting and reduce topic mixing, though the best unit size depends on the task and corpus.
+
+But small retrieved units do not always read well by themselves.
+
+So context building often has to reconstruct part of the original structure.
+
+Examples:
+
+- add the document title back
+- add the section heading back
+- include the previous paragraph if it defines a term
+- include the next paragraph if it contains an exception
+- merge adjacent chunks from the same section
+
+This is an important practical idea:
+
+**The best retrieval unit is not always the best generation unit.**
+
+You may retrieve with one unit size and assemble context with another.
+
+### 9.6 Context assembly for organizational knowledge
+
+In organizational systems, the answer often depends on more than one isolated sentence.
+
+It may depend on:
+
+- a policy statement
+- a heading that scopes the policy
+- an exception later in the same section
+- a version label or effective date
+- a table that defines thresholds
+
+This means context assembly should often preserve:
+
+- scope
+- source
+- version
+- exceptions
+- nearby definitions
+
+Example:
+
+A chunk that says:
+
+- "refunds are not available after renewal"
+
+may still be incomplete if the nearby text says:
+
+- "except where local law requires otherwise"
+
+If the exception is dropped, the final generated answer may be confidently wrong.
+
+So context assembly is not only about packing as many relevant chunks as possible.
+It is about preserving the logical structure of the source material.
+
+### 9.7 Deduplication and diversity
+
+When retrieval uses overlap or repeated source material, the top results may contain near-duplicates.
+
+If all of them are inserted into the prompt, the model wastes attention on repeated evidence.
+
+So many systems explicitly do two things:
+
+- remove near-duplicate chunks
+- keep some diversity across documents or sections
+
+This helps the prompt contain:
+
+- less repetition
+- more unique evidence
+- better coverage of the answer space
+
+That is especially useful when the relevant answer may require both:
+
+- one direct rule
+- one supporting exception or clarification
+
+For canonical metadata examples, see the metadata schema appendix.
 
 ---
 
