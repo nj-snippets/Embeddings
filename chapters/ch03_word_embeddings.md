@@ -16,6 +16,8 @@ Instead, we want to **learn** vector representations from data.
 
 This chapter explains the most important early method for doing that: **Word2Vec**.
 
+Even though later retrieval systems usually use stronger embedding models, Word2Vec teaches the central engineering idea: useful vector representations can be learned from data and later used for search, ranking, and knowledge organization.
+
 ---
 
 ## 2. The Problem Setup: Predict Context
@@ -461,6 +463,8 @@ This makes it a major step forward from n-gram counting methods.
 It also introduced a reusable engineering pattern:
 
 - train representations through a prediction task
+
+That idea matters later when we build systems that organize and retrieve large knowledge collections using learned vector representations.
 
 That pattern shows up again in later neural NLP systems.
 

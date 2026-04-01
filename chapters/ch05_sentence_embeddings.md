@@ -547,6 +547,79 @@ Many systems use overlapping chunks to reduce that loss.
 
 ---
 
+### 10.4 Document structure is a signal, not just formatting
+
+When we move from sentences to documents, structure becomes part of meaning.
+
+A document is not only a long sequence of words.
+It often contains:
+
+- a title
+- headings and subheadings
+- lists
+- tables
+- captions
+- code blocks
+- section boundaries
+
+These are often more than visual formatting choices.
+They can signal how the information is organized.
+
+Example:
+
+- a heading may define the topic of the next five paragraphs
+- a table title may explain what the rows mean
+- a subsection may contain an exception to the main rule
+
+If we ignore this structure and compress everything into one flat vector, we may lose part of the document's real meaning.
+
+### 10.5 Why this matters for document embeddings
+
+Suppose a policy document contains these sections:
+
+- Eligibility
+- Approval Process
+- Exceptions
+- Appeals
+
+If we produce one single document vector, those distinct roles may be blurred together.
+
+But if we preserve structure, we can represent the document at several useful levels:
+
+- document-level meaning
+- section-level meaning
+- paragraph-level meaning
+
+This is often much more useful for retrieval systems.
+
+So a practical lesson is:
+
+**For long organizational text, the question is not only how to embed the text. The question is also how to preserve and use its structure.**
+
+### 10.6 Better document representation often means multiple representations
+
+For long documents, one vector is often too coarse.
+
+Instead, systems often store:
+
+- one vector for the full document
+- additional vectors for sections
+- sometimes vectors for paragraphs or chunks
+
+This creates a multi-level representation.
+
+That helps because different tasks need different granularity.
+
+Examples:
+
+- document-level vectors help broad topical search
+- section-level vectors help find the right policy area
+- paragraph-level vectors help find the exact supporting evidence
+
+This idea becomes important in later chapters on retrieval and RAG.
+
+---
+
 ## 11. Trade-offs Between Simple and Learned Methods
 
 There is no single best method for every situation.

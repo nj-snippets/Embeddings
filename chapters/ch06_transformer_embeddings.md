@@ -675,7 +675,50 @@ This becomes important for long documents, where chunking strategies are often n
 
 ---
 
-### 11.5 Tokenization still matters
+### 11.5 Chunk boundaries still matter
+
+Transformer embeddings are contextual, but their context is still limited to the text the model actually sees.
+
+This creates an important practical point:
+
+**A transformer can only use or encode context that is inside the chosen chunk or window.**
+
+If a chunk begins after an important heading, or ends before an important exception, the model cannot recover that missing structure from that chunk alone.
+
+Example:
+
+- a paragraph says "approval is required within 30 days"
+
+If the heading "Travel Reimbursement" was left out of the chunk, the contextual model still sees only the smaller fragment.
+
+So transformer embeddings improve local context handling, but they do not remove the need for careful chunk design.
+
+---
+
+### 11.6 Why this matters for retrieval systems
+
+This is especially important in retrieval and RAG pipelines.
+
+A common misunderstanding is:
+
+- "because the model is contextual, chunking matters less"
+
+That is wrong.
+
+Contextual models help inside the visible span.
+But they still depend on:
+
+- chunk boundaries
+- token limits
+- preserved headings
+- nearby explanatory text
+- whether the right section was included at all
+
+So contextual embeddings reduce some earlier problems, but they do not solve ingestion and chunking mistakes.
+
+---
+
+### 11.7 Tokenization still matters
 
 Because models operate on tokens or subword pieces, behavior depends partly on tokenization choices.
 
@@ -685,7 +728,7 @@ So even contextual models still depend on preprocessing and vocabulary design.
 
 ---
 
-### 11.6 Sentence embeddings are not automatic perfection
+### 11.8 Sentence embeddings are not automatic perfection
 
 Not every transformer hidden state is automatically a good sentence embedding.
 

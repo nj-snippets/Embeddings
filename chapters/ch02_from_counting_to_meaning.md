@@ -17,6 +17,9 @@ And introduces the key idea that replaces it:
 
 **Words should be represented as vectors (embeddings).**
 
+That shift matters not only for general NLP.
+It is the foundation of later systems that store and search large collections of organizational knowledge.
+
 ---
 
 ## 2. Where n-gram Models Break
@@ -341,3 +344,12 @@ In the next chapter, we will study:
 - Skip-gram and CBOW models
 - how training works
 - how embeddings capture meaning
+
+---
+
+## 13. Output of Chapter
+
+Reader understands:
+
+- why embeddings are necessary
+- the intuition behind vector representations

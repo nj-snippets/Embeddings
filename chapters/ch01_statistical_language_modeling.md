@@ -143,10 +143,24 @@ From the corpus:
 
 P(w2 | w1) = count(w1, w2) / count(w1)
 
+This formula means:
+
+- numerator: how many times w1 is followed by w2
+- denominator: how many times w1 appears as the previous word
+
+So we are asking:
+
+- among all times we saw w1, how often did w2 come next?
+
 Examples:
 
 - P(want | I) = 2/2 = 1
 - P(pizza | want) = 2/3
+
+Why?
+
+- "I" is followed by "want" 2 times out of 2
+- "want" is followed by "pizza" 2 times out of 3
 
 ---
 
@@ -155,9 +169,34 @@ Examples:
 Sentence:
 "I want pizza"
 
-P = P(I) * P(want | I) * P(pizza | want)
+In a bigram model, we break the sentence into:
 
-This gives a numerical score representing how likely the sentence is.
+- probability that the sentence starts with "I"
+- probability of "want" given "I"
+- probability of "pizza" given "want"
+
+So:
+
+P(I want pizza) = P(I) * P(want | I) * P(pizza | want)
+
+Suppose:
+
+- P(I) = 0.4
+- P(want | I) = 2/2 = 1
+- P(pizza | want) = 2/3
+
+Then:
+
+P(I want pizza) = 0.4 * 1 * 2/3 = 0.266...
+
+This gives a numerical score for the full sentence.
+
+The key idea is:
+
+- if any one step is very unlikely, the whole sentence becomes less likely
+- if one step has probability 0, the whole sentence probability becomes 0
+
+That is why missing n-grams create such a serious problem.
 
 ---
 
@@ -195,19 +234,70 @@ P(w2 | w1) = (count(w1, w2) + 1) / (count(w1) + V)
 Where:
 V = vocabulary size
 
+Why do we add `V` in the denominator?
+
+Because we are not adding 1 only to one word.
+We are adding 1 to every possible next word in the vocabulary.
+
+So:
+
+- numerator: add 1 to the specific next word we are scoring
+- denominator: add a total of V extra counts across all possible next words
+
+This keeps the probabilities normalized so they still sum to 1.
+
 ---
 
 ### Example
 
-Original:
+Suppose our mini vocabulary is:
+
+- I
+- want
+- pizza
+- pasta
+- sushi
+
+So:
+
+- V = 5
+
+Now look only at the context after the word "want".
+
+Original next-word counts after "want":
+
+- I = 0
+- want = 0
 - pizza = 2
 - pasta = 1
 - sushi = 0
 
+Original total count after "want":
+
+- count(want) = 0 + 0 + 2 + 1 + 0 = 3
+
 After smoothing:
+- I = 1
+- want = 1
 - pizza = 3
 - pasta = 2
 - sushi = 1
+
+New total count:
+
+- 1 + 1 + 3 + 2 + 1 = 8
+- this is the same as count(want) + V = 3 + 5 = 8
+
+So:
+
+- P(pizza | want) = 3/8
+- P(pasta | want) = 2/8
+- P(sushi | want) = 1/8
+
+And the words that were not seen after "want" also get small probability:
+
+- P(I | want) = 1/8
+- P(want | want) = 1/8
 
 Now:
 - unseen words get small probability
@@ -256,10 +346,10 @@ Probabilities:
 
 ## 11. Sentence Probability with Trigrams
 
-We use special start tokens <s>:
+We use special start tokens `START`:
 
 P(I want to eat pizza)
-= P(I | <s>, <s>) * P(want | <s>, I) * P(to | I, want) * P(eat | want, to) * P(pizza | to, eat)
+= P(I | START, START) * P(want | START, I) * P(to | I, want) * P(eat | want, to) * P(pizza | to, eat)
 
 Each word depends on the previous two.
 

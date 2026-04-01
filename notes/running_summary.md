@@ -75,7 +75,9 @@ Purpose:
 - Context matters more at the sentence level because token meaning depends on neighbors.
 - Short texts may work well with simple methods when wording is clear and focused.
 - Long texts are harder because one vector can blur multiple topics and details.
-- Chunking or paragraph-level embeddings are often better than one full-document vector.
+- Document structure often carries meaning through titles, headings, lists, tables, and section boundaries.
+- For long organizational text, preserving and using structure matters as much as embedding the raw text.
+- Strong document systems often use multiple representation levels such as document, section, and paragraph.
 - Better sentence embeddings improve retrieval and ranking, but remain lossy and task-dependent.
 - This leads naturally to transformer-based contextual embeddings.
 
@@ -90,6 +92,8 @@ Purpose:
 - Word2Vec learns one vector per word type; transformers produce one vector per token occurrence.
 - Transformer embeddings usually handle ambiguity and composition better than static embeddings.
 - Better semantic retrieval often comes from transformer-based embedding models adapted for retrieval.
+- Contextual models only use the context inside the chosen chunk or window.
+- Good transformer embeddings still depend on chunk boundaries, preserved headings, and token limits.
 - Transformers still have limits: cost, finite context windows, tokenization issues, and domain dependence.
 - Context improves representation quality, but does not guarantee reasoning or factuality.
 - These embeddings become the basis for modern retrieval systems.
@@ -105,8 +109,10 @@ Purpose:
 - Common ANN families include coarse partitioning, graph search, and vector compression.
 - Indexes reduce the search space before finer scoring.
 - Vector databases add storage, metadata, APIs, filtering, and operational support around indexes.
+- Retrieval quality depends strongly on what unit is stored: document, section, paragraph, chunk, or sentence.
+- Metadata such as titles, headings, version, source, and visibility labels helps preserve meaning and operational correctness.
+- Parent-child retrieval helps combine precise matching with larger contextual expansion.
 - Retrieval quality depends on the full pipeline: embeddings, metric, chunking, and index settings.
-- Hybrid retrieval combines dense and lexical methods for better robustness.
 - Retrieval returns a candidate set; later stages improve the ordering.
 
 ## Chapter 8 - Ranking and Reranking
@@ -119,8 +125,10 @@ Purpose:
 - The common pipeline is: retrieve broadly, then rerank carefully.
 - A reranker can only reorder candidates that retrieval already found.
 - Larger candidate sets can improve recall but increase latency and cost.
+- Strong ranking often needs more than raw semantic similarity.
+- Useful ranking signals include headings, document titles, version, document type, and other metadata when the system uses them.
+- Semantically related but structurally wrong chunks often outrank exact answers if ranking ignores context and metadata.
 - Ranking still needs metadata constraints, exact matching, and domain-aware tuning.
-- Dense retrieval alone is often not enough for all search tasks.
 - Reranking improves quality, but does not eliminate ambiguity or missing-evidence problems.
 - These stages lead directly into RAG, where retrieved passages guide generation.
 
@@ -130,13 +138,15 @@ Purpose:
 - RAG helps because model memory is not the same as a reliable external database.
 - Retrieval usually works over chunks rather than full long documents in many practical QA systems.
 - Chunking strategy strongly affects what can be found and how well it fits into context.
+- Good chunks preserve more than raw text: headings, source structure, and nearby scope often matter.
+- Tables, lists, code, and procedures need structure-aware chunking rather than flat text slicing.
+- Parent-child and hierarchical retrieval help combine exact matching with larger contextual recovery.
 - Many systems use reranking and filtering before final context selection.
 - Context building chooses which evidence enters the prompt and in what order.
-- Prompting can encourage grounding, abstention, and citation, but cannot guarantee them.
-- The generator may still draw on prior knowledge during answer generation.
-- Token budgets force trade-offs between evidence quantity and prompt quality.
+- The best retrieval unit is not always the best generation unit; context often has to be reconstructed after retrieval.
+- Good context assembly preserves scope, version, exceptions, and nearby definitions, not only topical similarity.
+- Deduplication and diversity matter because repeated chunks waste prompt budget and reduce evidence coverage.
 - Common failure modes include wrong retrieval, missing context, hallucination, and context overload.
-- A claim can be true in the world but still unsupported by retrieved evidence.
 - RAG reduces hallucination risk, but grounded behavior is a system property, not a single trick.
 
 ## Chapter 10 - Debugging and Optimization
@@ -146,11 +156,13 @@ Purpose:
 - ANN recall loss and small candidate cutoffs are different failure sources.
 - Domain mismatch and task mismatch often show up as topically related but weak results.
 - Chunk size and chunk boundaries strongly affect whether evidence can be retrieved.
+- Many failures begin during ingestion, before the embedding model sees the text.
+- Lost headings, damaged tables, broken lists, OCR errors, and stale duplicates can all appear later as retrieval problems.
+- Debugging should inspect what was stored, not only what was retrieved.
 - Query rewriting can help retrieval, but bad rewriting can remove critical constraints.
 - Rankers fail when they ignore exact constraints or when retrieval missed the right candidate.
 - Offline metrics such as recall@k, precision@k, MRR, and nDCG support systematic evaluation.
 - Manual inspection is needed to understand why results fail.
-- For RAG, answer-level inspection must separate retrieval misses from synthesis failures.
 - Good optimization is iterative, controlled, and careful not to overfit one eval set.
 - Offline and online metrics can disagree, so both matter.
 
@@ -165,6 +177,8 @@ Purpose:
 - Caching can reduce cost and latency, but invalidation and staleness are hard.
 - Scaling involves sharding, replication, tiering, and multi-stage computation.
 - Production cost comes from inference, storage, retrieval infrastructure, and maintenance.
+- Production systems also need strong knowledge-base operations, not just fast query serving.
+- Ingestion pipeline design, deduplication, versioning, deletes, reindexing, and source-of-truth sync directly affect retrieval quality.
+- Trustworthy retrieval depends on freshness, synchronization, and operational discipline across the whole knowledge lifecycle.
 - Monitoring must cover system health, quality drift, index freshness, and cost.
-- Graceful degradation under load is part of reliability engineering.
-- Good NLP systems come from representation, retrieval, ranking, generation, evaluation, and system design working together.
+- Strong organizational knowledge systems come from representation, structure preservation, metadata, retrieval, ranking, evaluation, and operations working together.
